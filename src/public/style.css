@@ -68,6 +68,7 @@ button {
   transition: background 0.15s, border-color 0.15s;
 }
 button:hover { background: var(--border); }
+button:disabled { opacity: 0.55; cursor: not-allowed; }
 
 .auto-refresh-label {
   display: flex;
@@ -140,11 +141,24 @@ main {
 #banner-title { font-size: 1.05rem; font-weight: 600; display: block; }
 #banner-sub   { font-size: 0.82rem; }
 
-.banner-actions { display: flex; gap: 0.5rem; }
+.banner-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .btn-success { border-color: var(--green); color: var(--green); }
 .btn-success:hover { background: rgba(74,222,128,0.15); }
 .btn-danger  { border-color: var(--red); color: var(--red); }
 .btn-danger:hover  { background: rgba(248,113,113,0.15); }
+.btn-warn    { border-color: var(--yellow); color: var(--yellow); }
+.btn-warn:hover    { background: rgba(250,204,21,0.15); }
+.region-input {
+  width: 9.5rem;
+  background: var(--surface2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.38rem 0.6rem;
+  font-size: 0.82rem;
+  font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+}
+.region-input:focus { outline: none; border-color: var(--yellow); }
 
 /* ---- Grid ---- */
 .grid {

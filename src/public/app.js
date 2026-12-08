@@ -74,6 +74,14 @@ function buildDashboardGroup(inst) {
         <span id="i${id}-banner-sub" class="muted"></span>
       </div>
       <div class="banner-actions">
+        ${inst.refreshEnabled ? `
+          <input id="i${id}-region" class="region-input" type="text"
+                 value="${escHtml(inst.region || '')}"
+                 title="PIA region (e.g. nl_amsterdam)"
+                 aria-label="PIA region" />
+          <button id="i${id}-btn-refresh-key" class="btn-warn"
+                  title="Register a fresh PIA WireGuard key and reconnect">&#x21bb; Refresh key</button>
+        ` : ''}
         <button id="i${id}-btn-start" class="btn-success">&#9654; Start</button>
         <button id="i${id}-btn-stop" class="btn-danger">&#9209; Stop</button>
       </div>
@@ -152,6 +160,8 @@ function buildDashboardGroup(inst) {
   `;
   group.querySelector(`#i${id}-btn-start`).addEventListener('click', () => vpnAction(id, 'start'));
   group.querySelector(`#i${id}-btn-stop`).addEventListener('click', () => vpnAction(id, 'stop'));
+  const refreshKeyBtn = group.querySelector(`#i${id}-btn-refresh-key`);
+  if (refreshKeyBtn) refreshKeyBtn.addEventListener('click', () => refreshKey(id));
   return group;
 }
 
@@ -298,6 +308,45 @@ async function vpnAction(instanceId, action) {
     }
   } catch (err) {
     showToast(`${name}: Request failed: ${err.message}`, 'error', 5000);
+  }
+}
+
+// ---- PIA key refresh ----
+
+async function refreshKey(instanceId) {
+  const inst = instances.find(i => i.id === instanceId);
+  const name = inst?.name ?? instanceId;
+  const btn = document.getElementById(`i${instanceId}-btn-refresh-key`);
+  const regionInput = document.getElementById(`i${instanceId}-region`);
+  const region = regionInput?.value?.trim() || undefined;
+
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spin">&#x21bb;</span> Refreshing…';
+  }
+  showToast(`${name}: registering a fresh PIA key…`, 'info', 8000);
+
+  try {
+    const res = await fetch(`/api/${instanceId}/refresh`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(region ? { region } : {}),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.ok) {
+      const server = data.server?.name ? ` (${data.server.name})` : '';
+      showToast(`${name}: key refreshed${server}`, 'success', 6000);
+      setTimeout(async () => { await pollAll(); scheduleNextPoll(); }, 5000);
+    } else {
+      showToast(`${name}: refresh failed: ${data.error ?? `HTTP ${res.status}`}`, 'error', 8000);
+    }
+  } catch (err) {
+    showToast(`${name}: refresh request failed: ${err.message}`, 'error', 8000);
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = '&#x21bb; Refresh key';
+    }
   }
 }
 
